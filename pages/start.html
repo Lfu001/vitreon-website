@@ -40,8 +40,9 @@ cargo add vitreon --git ssh://git@github.com/Lfu001/vitreon.git --rev $revision<
   <h2 id="run">3. Run the program</h2>
   <pre tabindex="0"><code>cargo run --locked</code></pre>
   <p>Look for <samp>Stock table ready.</samp> after compilation. The program prints this line only after creation succeeds. The temporary database disappears when the program exits.</p>
+  <p>For a persistent shop, review the <a href="storage.html#target">storage requirements</a> before changing the target. To write your first row, <a href="guides.html">run the stock examples</a>.</p>
   <h2 id="api">Build the API reference</h2>
   <p>In the same project, generate Rustdoc for the dependency you just built.</p>
   <pre tabindex="0"><code>cargo doc --locked -p vitreon --no-deps --open</code></pre>
-  <p>Open <code>Database</code> in the generated reference for a complete example of writing and reading a row. On a headless machine, omit <code>--open</code> and browse <code>target/doc/vitreon/index.html</code> later.</p>
+  <p>Open <a href="$create"><code>Database::create</code></a> and its parent <code>Database</code> type in the generated reference for a complete example of writing and reading a row. On a headless machine, omit <code>--open</code> and browse <code>target/doc/vitreon/index.html</code> later.</p>
 </article>
