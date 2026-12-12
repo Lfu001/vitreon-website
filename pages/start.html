@@ -1,0 +1,47 @@
+<article>
+  <p class="label">Get started &nbsp; / &nbsp; $short</p>
+  <h1>Create a database</h1>
+  <p class="lead">Build a small Rust program that opens a fresh in-memory database for a shop. Each run starts with an empty stock table.</p>
+  <h2 id="setup">1. Set up a project</h2>
+  <p>Use macOS or Linux with rustup, Git and SSH access to the private Vitreon repository. From a directory where you keep new projects, run these commands.</p>
+  <pre tabindex="0"><code>rustup toolchain install 1.100.1 --profile minimal
+cargo +1.100.1 new --bin shop
+cd shop
+rustup override set 1.100.1
+cargo add futures@0.3
+cargo add vitreon --git ssh://git@github.com/Lfu001/vitreon.git --rev $revision</code></pre>
+  <p>The revision pins Vitreon to the code used in this guide. Keep <code>Cargo.lock</code> to reproduce the build.</p>
+  <h2 id="schema">2. Describe your stock table</h2>
+  <p>Replace <code>src/main.rs</code> with the code below. A <code>Stock</code> row records the quantity available for one item. The primary key makes each SKU unique. The <code>Shop</code> schema tells Vitreon which tables belong to this database.</p>
+  <pre tabindex="0"><code><i>use</i> futures::executor::block_on;
+<i>use</i> vitreon::{Database, Schema, Table, Target};
+
+<b>#[derive(Table)]</b>
+<i>struct</i> <strong>Stock</strong> {
+    <b>#[vitreon(primary_key)]</b>
+    sku: <strong>i64</strong>,
+    available: <strong>i64</strong>,
+}
+
+<b>#[derive(Schema)]</b>
+<b>#[allow(dead_code)]</b>
+<i>struct</i> <strong>Shop</strong> {
+    stock: <strong>Stock</strong>,
+}
+
+<i>fn</i> main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
+    block_on(<i>async</i> {
+        <i>let</i> target = Target::temporary();
+        <i>let</i> _db = Database::&lt;Shop&gt;::create(&amp;target).await?;
+        println!("Stock table ready.");
+        Ok(())
+    })
+}</code></pre>
+  <h2 id="run">3. Run the program</h2>
+  <pre tabindex="0"><code>cargo run --locked</code></pre>
+  <p>Look for <samp>Stock table ready.</samp> after compilation. The program prints this line only after creation succeeds. The temporary database disappears when the program exits.</p>
+  <h2 id="api">Build the API reference</h2>
+  <p>In the same project, generate Rustdoc for the dependency you just built.</p>
+  <pre tabindex="0"><code>cargo doc --locked -p vitreon --no-deps --open</code></pre>
+  <p>Open <code>Database</code> in the generated reference for a complete example of writing and reading a row. On a headless machine, omit <code>--open</code> and browse <code>target/doc/vitreon/index.html</code> later.</p>
+</article>

@@ -1,0 +1,27 @@
+<section class="hero">
+  <div>
+    <p class="label">Embedded database &nbsp; / &nbsp; Rust</p>
+    <h1>Relational data<br>in <em>Rust types.</em></h1>
+    <p class="lead">Define tables as structs, prepare typed queries and run them in serializable transactions. Vitreon runs inside your application.</p>
+    <a class="button" href="start.html">Create a database <span aria-hidden="true">→</span></a>
+  </div>
+  <figure>
+    <figcaption><span>src/main.rs</span> Rust</figcaption>
+    <pre tabindex="0"><code><b>#[derive(Table)]</b>
+<i>struct</i> <strong>Stock</strong> {
+    <b>#[vitreon(primary_key)]</b>
+    sku: <strong>i64</strong>,
+    available: <strong>i64</strong>,
+}
+
+<b>#[derive(Schema)]</b>
+<i>struct</i> <strong>Shop</strong> {
+    stock: <strong>Stock</strong>,
+}</code></pre>
+  </figure>
+</section>
+<section class="paths" aria-label="Learn Vitreon">
+  <a href="start.html#setup"><span class="label">01 / Setup</span><h2>Install Vitreon ↗</h2>Pin your project to the preview revision.</a>
+  <a href="start.html#schema"><span class="label">02 / Tutorial</span><h2>Define a table ↗</h2>Give each stock item a unique key.</a>
+  <a href="start.html#api"><span class="label">03 / Reference</span><h2>Explore the API ↗</h2>Build Rustdoc for your exact dependency.</a>
+</section>
