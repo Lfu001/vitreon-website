@@ -1,0 +1,33 @@
+---
+title: Back up and restore
+---
+
+import Api from '@site/src/components/Api';
+
+Use the [examples folder](./examples.mdx) with your temporary directory on supported [local storage](./targets.mdx). The program makes a disposable database, an archive and a separate restored database. It removes them on normal exit.
+
+```bash
+cargo run --locked --bin backup
+```
+
+```text
+Verified the source commit and all 3 restored rows.
+```
+
+## Create a consistent archive
+
+In `src/bin/backup.rs` the source contains three item IDs. For your own backup, identify known rows from the publication being saved.
+
+1. Choose unused archive and restore paths outside all database directories. Use trusted existing parents and paths without symlinks. Protect the archive as carefully as the source.
+2. Keep the source open and call <Api item="struct.Database.html#method.backup">Database::backup</Api>. A read-only handle works. Save the returned `BackupInfo`. The owner pins a consistent publication while transactions continue.
+3. Size the `BackupOptions` byte limit for the archive. Allow separately for filesystem overhead. The example uses 1 MiB for this small fixture.
+
+## Verify the restored data
+
+1. Call <Api item="struct.Admin.html#method.restore">Admin::restore</Api> with the archive and a fresh persistent target. Set a separate limit for restored files, which can differ in size from the archive.
+2. Compare the returned metadata with the saved value. Open the restored database with the matching schema.
+3. Read all [batches](./queries.mdx#read-in-batches) through `Ok(None)`, check the IDs in order and confirm that the transaction commits.
+
+On <Api item="enum.BackupError.html#variant.PublicationUnknown">BackupError::PublicationUnknown</Api>, the destination may exist without confirmed durability. Inspect it before proceeding. Never overwrite an existing database to retry a restore.
+
+Restoration preserves the original format and schema but assigns a new database identity. Resolve [uncertain writes](./transactions.mdx#resolve-a-lost-commit-response) on the original database. Schedule any schema migration or storage format upgrade separately.

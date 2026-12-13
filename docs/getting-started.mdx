@@ -1,0 +1,63 @@
+---
+title: Getting started
+---
+
+import Install from '@site/src/components/Install';
+import Api from '@site/src/components/Api';
+
+Create a database for a shop and give every item a unique stock keeping unit (SKU).
+The database runs inside your program. Each run starts with an empty table.
+
+## Set up your project
+
+Use Cargo and a Rust toolchain on macOS or Linux.
+
+<Install />
+
+## Define a table
+
+Replace `src/main.rs` with this program. Each `Stock` value represents a row.
+The `Shop` schema lists the tables that belong in the database.
+
+```rust title="src/main.rs"
+use futures::executor::block_on;
+use vitreon::{Database, Schema, Table, Target};
+
+#[derive(Table)]
+struct Stock {
+    #[vitreon(primary_key)]
+    sku: i64,
+    available: i64,
+}
+
+#[derive(Schema)]
+#[allow(dead_code)]
+struct Shop {
+    stock: Stock,
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let target = Target::temporary();
+    let _db = block_on(Database::<Shop>::create(&target))?;
+    println!("Stock table ready.");
+    Ok(())
+}
+```
+
+The target chooses the location. <Api item="struct.Database.html#method.create">Database::create</Api> creates the database there and returns a handle for the schema.
+The executor waits for creation to finish before the program prints anything.
+
+## Run the program
+
+```bash
+cargo run
+```
+
+After compilation, look for this line.
+
+```text
+Stock table ready.
+```
+
+The temporary database disappears when the program exits. To keep data across runs, [select a persistent target](./targets.mdx) and open it after the first run.
+To insert and read your first row, follow [Query rows](./queries.mdx).

@@ -1,0 +1,61 @@
+---
+title: Query rows
+---
+
+import Api from '@site/src/components/Api';
+
+The [minimal example](./examples.mdx) inserts three units of stock and reads the quantity in one operation sequence. Run it from the examples folder.
+
+```bash
+cargo run --locked --bin minimal
+```
+
+```text
+Inserted 1 row. SKU 42 has 3 units.
+```
+
+## Prepare the lookup
+
+In `src/bin/minimal.rs`, the `Stock` struct derives `Table` and `Params` so a row can also serve as input.
+The lookup projects a single column and filters by key. It takes no input parameters, so its parameter layout uses `()`.
+
+```rust
+let lookup = Pipeline::new(PipelineDescriptor {
+    operation: Stock::select(Stock::available)
+        .filter(Stock::sku.eq(42_i64)),
+    params: ParamLayout::<()>::new(),
+});
+let find = db.prepare(&lookup).await?;
+```
+
+Use <Api item="struct.Database.html#method.prepare">Database::prepare</Api> for both operations.
+Bind a stock value to the insert and `()` to the lookup. Record the write before the read with the same command encoder and submit the finished buffer.
+Later commands see earlier writes.
+
+## Read the result
+
+Open the read ticket with `tx.readback(read).await?`. Check the first value, then wait for `Ok(None)` to confirm the stream ended normally. Release the stream before committing.
+The write ticket gives you the inserted row count on the committed transaction. Reading the quantity alone cannot confirm the commit.
+
+## Find items to restock
+
+Select both columns to identify each result. The following expression keeps items with fewer than five units and sorts by key.
+
+```rust
+Stock::select((Stock::sku, Stock::available))
+    .filter(Stock::available.lt(5_i64))
+    .order_by(Stock::sku.asc())
+```
+
+Use a unique tie-breaker for reproducible pages. Nullable fields use `Option<T>`. Choose a null order for each nullable sort term. An unknown comparison, such as a missing quantity compared with five, does not pass a filter.
+
+For joins and groups, import `vitreon::table::TableOperations` and start with `query()`. Reference both inputs with `InnerJoin`. For an outer join, select through the join type to receive `Option<T>` on a side that may be absent. Use `Group` for keys and aggregates.
+
+## Read in batches
+
+The [backup example](./backup.mdx) reads three restored rows in two batches. To follow it in `src/bin/backup.rs`, start with <Api item="struct.CommandEncoder.html#method.read_batched">read_batched</Api>.
+
+1. Set `StreamOptions` to a maximum batch size and a work limit. Work counts examined rows, even those filtered out, and candidate pairs in joins. The limit measures work in rows and pairs rather than bytes.
+2. Record the bound read with those options, call `submit_batched` and open the ticket with `readback_batched`.
+3. Call <Api item="struct.BatchedRows.html#method.try_next_batch">try_next_batch</Api> through `Ok(None)`. A late error means the result is incomplete. Dropping a batched stream early aborts the transaction.
+4. Release the finished stream and confirm `commit_batched` succeeds. Use `try_collect` when the caller needs the entire result before proceeding.

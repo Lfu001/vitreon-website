@@ -1,38 +1,37 @@
 # Vitreon website
 
-Build the private preview with Python 3.11 or newer. The site uses only the standard library and works without a library checkout, network connection or JavaScript.
+The Docusaurus site owns the product introduction, tutorials and task guides. API contracts live in Rustdoc. Complete programs live in the examples repository.
 
-## Preview a change
+## Build and preview
 
-From this checkout, run the following commands.
-
-```sh
-python3 -m unittest
-python3 build.py
-python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
-```
-
-Open [the local preview](http://127.0.0.1:8000/), follow **Create a database**, then select **API reference**. Stop the server with Ctrl+C. Rebuild and refresh after edits.
-
-## Add a page
-
-Write an HTML fragment in `pages/`, add its title to `TITLES` in `build.py` and link it from an existing page. Shared navigation lives in `layout.html`. Use relative filenames and unique heading IDs. Build from a fresh checkout for distribution so removed pages cannot linger in `dist/`.
-
-CI runs the unit tests and builds the site. The build checks local HTML links, asset references and fragment IDs. It accepts external HTTPS URLs without fetching them. Verify external destinations with repository access before sharing a change.
-
-## Update the preview
-
-`REVISION` in `build.py` pins the private library commit used in source links and installation commands. Use `$revision` for the full SHA and `$short` for the display form. To change the pin, check the library toolchain, rebuild and follow the generated tutorial in a fresh directory with GitHub SSH access. Verify the output and open the generated Rustdoc. Keep the local API instructions until a corresponding hosted release is available.
-
-## Link the guides to generated Rustdoc
-
-The ordinary build links API items to pinned source definitions. For a local reference, run `cargo doc --locked -p vitreon --no-deps` in the examples checkout specified on the guides page. Set `DOC` to the absolute path of that checkout’s generated `target/doc` directory. From the website root, run the following commands.
+Use Node.js 24 and npm. From this checkout, run the following commands.
 
 ```sh
-python3 build.py --rustdoc "$DOC"
-python3 -m http.server 8000 --bind 127.0.0.1 --directory "$DOC"
+npm ci
+npm run build
+npm run serve
 ```
 
-Open [the combined preview](http://127.0.0.1:8000/guides/). This build writes to `$DOC/guides/` and checks the referenced Rustdoc files and method anchors. Keep the local preview private. It includes generated source pages.
+Open [the local site](http://localhost:3000/). The build checks rendered links, fragments and assets. This standalone build needs no other checkout. Without generated API pages it renders API names as plain code. Stop the server with Ctrl+C. For live edits run `npm start`.
 
-Update the `API` mapping when changing the pinned commit. Check each source line against that revision and run the combined build. Leave `DOCS_RS_VERSION` unset until the matching release and its API pages are available. After verifying them, set it to the exact published version to route the ordinary build’s API links to docs.rs.
+## Include the local API and prepare Getting started
+
+Use Git, tar, rustup and a local Vitreon repository containing the commit in `release.json`. Set `VITREON` to the absolute path of that repository. Run these commands from the website checkout.
+
+```sh
+npm run api -- "$VITREON"
+npm run build
+npm run serve
+```
+
+The script extracts the pinned library from Git, runs Cargo with the library lockfile and stages Rustdoc under `.preview/`. Visit [the API](http://localhost:3000/api/vitreon/) and follow the method links from the guides. To test another candidate, append its full commit SHA to the `npm run api` command and rebuild. Running the original command restores the pin.
+
+The script also sets up `.preview/shop` with the local dependency and toolchain. Open that directory for [Getting started](http://localhost:3000/docs/getting-started/). Replace `src/main.rs` with the tutorial, run `cargo run` and check for `Stock table ready.` Rebuilding the API preserves that file but refreshes the generated manifest and toolchain. Keep generated files and the combined preview private.
+
+Use the examples checkout at `bb3d0d216a7bf38243da4258242acf09d990ad90` for the command-line programs and the Iced task list. Follow its README to install dependencies and run the checks. The screenshot shows the software renderer in temporary mode.
+
+## Maintain the guides
+
+Edit `docs/` and register new pages in `sidebars.js`. Use Rust fences for code, Bash for commands and text for output. Use `Api` with the path relative to the Vitreon Rustdoc root for API links. Run `npm run build` with local Rustdoc to check item names and method anchors. Verify linked headings and try the examples on macOS or Linux.
+
+Leave `version` and `examplesUrl` in `release.json` unset until the crate, matching versioned docs.rs reference and examples repository are available. After verifying them, set the exact version and examples clone URL, set `SITE_URL` to the chosen origin and build from a clean checkout. Check the generated Cargo commands in an empty directory and verify external destinations separately. Local Rustdoc is excluded when a release version is configured.

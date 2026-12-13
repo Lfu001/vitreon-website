@@ -1,0 +1,40 @@
+---
+title: Examples
+---
+
+import Examples from '@site/src/components/Examples';
+
+Use macOS or Linux with Cargo and a Rust toolchain. The desktop app needs a graphical session. Choose a supported [local filesystem](./targets.mdx) for persistent data.
+
+<Examples />
+
+## Desktop task list with Iced
+
+```bash
+cargo run --locked --bin tasks
+```
+
+Add a task, change its text and mark it complete. Choose **Done** to see completed tasks. Close the application after saving and reopen it with the same command. The default database belongs to the current OS user.
+
+To try a separate list for the current checkout, use the included `vitreon.toml` and run the application in project mode.
+
+```bash
+cargo run --locked --bin tasks -- --project
+```
+
+For a fresh list that disappears on exit, use temporary storage.
+
+```bash
+cargo run --locked --bin tasks -- --temporary
+```
+
+Compare the target selection and Iced interface in `src/bin/tasks/main.rs` with the storage operations in `src/bin/tasks/store.rs`. Switching between targets leaves the other lists intact.
+
+## Command-line programs
+
+Each program starts from fresh data. The linked guides explain the expected results and the relevant source files.
+
+- [Insert and read a row](./queries.mdx) with `minimal`.
+- [Reserve inventory](./transactions.mdx) with `inventory`.
+- [Rename a column](./migration.mdx) with `migration`.
+- [Verify a restored database](./backup.mdx) with `backup`.

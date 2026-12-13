@@ -1,0 +1,26 @@
+{
+  "name": "vitreon-website",
+  "private": true,
+  "engines": {"node": ">=22"},
+  "scripts": {
+    "start": "docusaurus start --no-open",
+    "api": "node scripts/api.mjs",
+    "build": "docusaurus build && node scripts/check.mjs",
+    "serve": "docusaurus serve --host localhost --port 3000 --no-open"
+  },
+  "dependencies": {
+    "@docusaurus/core": "3.10.2",
+    "@docusaurus/preset-classic": "3.10.2",
+    "@fontsource-variable/manrope": "^5.2.0",
+    "@fontsource/ibm-plex-mono": "^5.2.0",
+    "@mdx-js/react": "^3.1.0",
+    "cheerio": "^1.1.0",
+    "prism-react-renderer": "^2.4.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "browserslist": {
+    "production": [">0.5%", "not dead", "not op_mini all"],
+    "development": ["last 2 chrome versions", "last 2 firefox versions", "last 2 safari versions"]
+  }
+}

@@ -1,2 +1,8 @@
 /dist/
 __pycache__/
+/node_modules/
+/.docusaurus/
+/build/
+/static/api/
+/.DS_Store
+/.preview/

@@ -1,0 +1,36 @@
+---
+title: Migrate a schema
+---
+
+import Api from '@site/src/components/Api';
+
+## Rename a column on a closed database
+
+Use the [examples folder](./examples.mdx) with your temporary directory on supported [local storage](./targets.mdx). The program creates a disposable database and removes it on normal exit.
+
+```bash
+cargo run --locked --bin migration
+```
+
+```text
+Migrated SKU 42. Units on hand: 3.
+```
+
+Follow `src/bin/migration.rs` to see why the quantity survives.
+
+1. Choose a stable, unique lineage in <Api item="struct.SchemaHistory.html#method.initial">SchemaHistory::initial</Api>. Keep published history intact. The example creates version one and inserts the stock row.
+2. Define `ShopV2` with `on_hand` in place of `available`. Append a direct successor using `Migration::after`, call `rename_column` and validate the entire resulting schema with `finish`.
+3. Release prepared operations and close the old database. Apply the step with <Api item="struct.Database.html#method.migrate_from">Database::migrate_from</Api> using `ShopV2` as the destination and `ShopV1` as the exact predecessor.
+4. Close the returned handle. Reopen read-only with version two and verify the quantity under its new name.
+
+Opening with a different struct cannot migrate data. If the migration outcome is unknown, use a typed open to check the committed version before another request. An unrelated open failure leaves the outcome unresolved.
+
+## Migrate an open database
+
+When a writable handle already owns the database, use its administrative interface.
+
+1. Build a `MigrationPlan` from the current history. Append each direct successor with `then` or use `then_with` for registered transforms.
+2. Call `db.admin()` and durably save the token from `admin.request` before passing it and the plan to <Api item="struct.Admin.html#method.migrate">Admin::migrate</Api>.
+3. If the response is lost, check `admin.status` with the same token. After a storage stop, release the owner and use `Admin::open` first.
+4. Retry the original plan and token only for `NotApplied`. For `Pending`, wait and check again. For `Mismatch`, check the database identity and history interval.
+5. `Reached` means the destination or a successor is current. Check `recorded` for evidence that this request completed. Use `Admin::typed` for the current schema and prepare new pipelines. Older handles can fail to begin or prepare after a schema change.
