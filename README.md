@@ -20,6 +20,8 @@ The Vercel project `vitreon-website` follows this GitHub repository. Each push t
 
 [vercel.json](vercel.json) builds the standalone site. Vercel supplies the preview hostname and production domain. Set `SITE_URL` only in production if a different canonical origin is needed. Keep the private library checkout, Rustdoc output and Git credentials out of the deployment. Until a release is configured, hosted guides use plain API names.
 
+Production builds check that `VERCEL_GIT_COMMIT_REF` is `main`. A missing or unexpected ref stops the build before it can update the production domain.
+
 ## Include the local API and prepare Getting started
 
 Use Git, tar, rustup and a local Vitreon repository containing the commit in `release.json`. Set `VITREON` to the absolute path of that repository. Run these commands from the website checkout.

@@ -1,6 +1,9 @@
 const {existsSync, readFileSync} = require('node:fs');
 const {themes} = require('prism-react-renderer');
 const {version, examplesUrl} = require('./release.json');
+if (process.env.VERCEL_ENV === 'production' && process.env.VERCEL_GIT_COMMIT_REF !== 'main') {
+  throw new Error('Vercel production builds require the main branch.');
+}
 const local = !process.env.VERCEL && existsSync('.preview/revision') && !version
   ? '.preview/' + readFileSync('.preview/revision', 'utf8').trim() + '/static'
   : null;
