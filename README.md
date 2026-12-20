@@ -14,6 +14,12 @@ npm run serve
 
 Open [the local site](http://localhost:3000/). The build checks rendered links, fragments and assets. This standalone build needs no other checkout. Without generated API pages it renders API names as plain code. Stop the server with Ctrl+C. For live edits run `npm start`.
 
+## Deploy with Vercel
+
+The Vercel project `vitreon-website` follows this GitHub repository. Each push to a PR branch creates a preview. Check the deployment for the PR head and open a guide directly to verify nested routes. A push to `main` builds production and updates the production domain on success. Keep the production branch set to `main` and use Node.js 24 with system environment variables enabled.
+
+[vercel.json](vercel.json) builds the standalone site. Vercel supplies the preview hostname and production domain. Set `SITE_URL` only in production if a different canonical origin is needed. Keep the private library checkout, Rustdoc output and Git credentials out of the deployment. Until a release is configured, hosted guides use plain API names.
+
 ## Include the local API and prepare Getting started
 
 Use Git, tar, rustup and a local Vitreon repository containing the commit in `release.json`. Set `VITREON` to the absolute path of that repository. Run these commands from the website checkout.

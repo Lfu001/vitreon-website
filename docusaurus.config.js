@@ -1,16 +1,20 @@
 const {existsSync, readFileSync} = require('node:fs');
 const {themes} = require('prism-react-renderer');
 const {version, examplesUrl} = require('./release.json');
-const local = existsSync('.preview/revision') && !version
+const local = !process.env.VERCEL && existsSync('.preview/revision') && !version
   ? '.preview/' + readFileSync('.preview/revision', 'utf8').trim() + '/static'
   : null;
 const api = version ? `https://docs.rs/vitreon/${version}/vitreon/`
   : local ? '/api/vitreon/' : null;
 
+const deploymentHost = process.env.VERCEL_ENV === 'production'
+  ? process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL
+  : process.env.VERCEL_URL;
+
 module.exports = {
   title: 'Vitreon',
   tagline: 'An embedded relational database with typed queries',
-  url: process.env.SITE_URL || 'http://localhost:3000',
+  url: process.env.SITE_URL || (deploymentHost ? `https://${deploymentHost}` : 'http://localhost:3000'),
   baseUrl: '/',
   trailingSlash: true,
   staticDirectories: local ? ['static', local] : ['static'],
