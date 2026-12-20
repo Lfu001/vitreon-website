@@ -28,7 +28,7 @@ The script extracts the pinned library from Git, runs Cargo with the library loc
 
 The script also sets up `.preview/shop` with the local dependency and toolchain. Open that directory for [Getting started](http://localhost:3000/docs/getting-started/). Replace `src/main.rs` with the tutorial, run `cargo run` and check for `Stock table ready.` Rebuilding the API preserves that file but refreshes the generated manifest and toolchain. Keep generated files and the combined preview private.
 
-Use the examples checkout at `bb3d0d216a7bf38243da4258242acf09d990ad90` for the command-line programs and the Iced task list. Follow its README to install dependencies and run the checks. The screenshot shows the software renderer in temporary mode.
+Use the examples checkout at `9cddc58111eeb8a644f0eb958245841b9ffbe01b` for the command-line programs and the Iced task list. Follow its README to install dependencies and run the checks. The screenshot shows the software renderer in temporary mode.
 
 ## Maintain the guides
 
