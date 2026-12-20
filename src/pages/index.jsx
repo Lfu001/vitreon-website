@@ -37,14 +37,14 @@ export default function Home() {
         <div className="introInner">
           <img width="96" height="98" src="/mark.svg" alt=""/>
           <h1>Vitreon</h1>
-          <p>An embedded relational database with typed queries. No separate server, no SQL strings.</p>
+          <p>An embedded relational database with compile-time checks for schemas and queries.</p>
           <Link className="button button--primary button--lg" to="/docs/getting-started/">Get Started</Link>
         </div>
       </section>
       <section className="feature">
         <div>
-          <h2>Query your types</h2>
-          <p>Select fields from a struct and filter rows with expressions. Change the stock threshold to see which items match in this example.</p>
+          <h2>Catch mistakes as you code</h2>
+          <p>A misspelled column or a text value in this numeric comparison fails to compile. The matching rows depend on the data. Change the threshold to try it.</p>
           <Link to="/docs/queries/">Learn how to query rows</Link>
         </div>
         <Query/>

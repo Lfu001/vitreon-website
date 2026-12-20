@@ -59,5 +59,10 @@ After compilation, look for this line.
 Stock table ready.
 ```
 
+## Try a schema check
+
+Change `sku: i64` to `sku: Option<i64>` and run `cargo check`. The compiler rejects a nullable primary key before your program opens a database.
+Restore `sku: i64` and run `cargo check` again. It should pass. Whether a particular SKU is already in use depends on the rows in the database and is checked when you write.
+
 The temporary database disappears when the program exits. To keep data across runs, [select a persistent target](./targets.mdx) and open it after the first run.
 To insert and read your first row, follow [Query rows](./queries.mdx).

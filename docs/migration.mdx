@@ -33,4 +33,4 @@ When a writable handle already owns the database, use its administrative interfa
 2. Call `db.admin()` and durably save the token from `admin.request` before passing it and the plan to <Api item="struct.Admin.html#method.migrate">Admin::migrate</Api>.
 3. If the response is lost, check `admin.status` with the same token. After a storage stop, release the owner and use `Admin::open` first.
 4. Retry the original plan and token only for `NotApplied`. For `Pending`, wait and check again. For `Mismatch`, check the database identity and history interval.
-5. `Reached` means the destination or a successor is current. Check `recorded` for evidence that this request completed. Use `Admin::typed` for the current schema and prepare new pipelines. Older handles can fail to begin or prepare after a schema change.
+5. `Reached` means the destination or a successor is current. Check `recorded` for evidence that this request completed. Use `Admin::typed` for the current schema and prepare new pipelines. Older handles can fail to start a transaction or prepare a query after a schema change.
