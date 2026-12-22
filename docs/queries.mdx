@@ -4,41 +4,55 @@ title: Query rows
 
 import Api from '@site/src/components/Api';
 
-The [minimal example](./examples.mdx) inserts three units of stock and reads the quantity in one operation sequence. Run it from the examples folder.
+## Insert a row and read it back
 
-```bash
-cargo run --locked --bin minimal
-```
-
-```text
-Inserted 1 row. SKU 42 has 3 units.
-```
-
-## Prepare the lookup
-
-In `src/bin/minimal.rs`, the `Stock` struct derives `Table` and `Params` so a row can also serve as input.
-The lookup projects a single column and filters by key. It takes no input parameters, so its parameter layout uses `()`.
+Start with the `Stock` and `Shop` types from [Getting started](./getting-started.mdx).
+Import `vitreon::Params` at module scope and add `Params` to the derives on `Stock` so the row can serve as the input to an insert.
+Use the following snippets in an async function with an open `db: Database<Shop>` and a return type of `Result<(), Box<dyn std::error::Error>>`.
 
 ```rust
+use vitreon::{commands, ParamLayout, Pipeline, PipelineDescriptor};
+
+let params = Stock::layout();
+let insert = Pipeline::new(PipelineDescriptor {
+    operation: Stock::insert().values(params.slots()),
+    params,
+});
 let lookup = Pipeline::new(PipelineDescriptor {
-    operation: Stock::select(Stock::available)
-        .filter(Stock::sku.eq(42_i64)),
+    operation: Stock::select(Stock::available).filter(Stock::sku.eq(42_i64)),
     params: ParamLayout::<()>::new(),
 });
+let add = db.prepare(&insert).await?;
 let find = db.prepare(&lookup).await?;
 ```
 
-The compiler checks that the table belongs to the declared schema, the columns are in scope and the parameter slots match the input layout.
-Try changing `Stock::sku` to `Stock::skuu` in the example and running `cargo check --bin minimal`. Restore the column name before continuing.
-
-Use <Api item="struct.Database.html#method.prepare">Database::prepare</Api> for both operations. Preparation can still fail if the database has migrated.
-Inside <Api item="struct.Database.html#method.transaction">Database::transaction</Api>, bind a stock value to the insert and `()` to the lookup. Use `commands!` to name the write `insert` and the read `stock`. Submit them together with `tx.submit(commands).await?`. The read sees the earlier write.
+The lookup takes no input parameters because the SKU is fixed. Change `Stock::sku` to `Stock::skuu` and run `cargo check` to see the compiler reject an unknown column. Restore the spelling before continuing.
+The compiler also checks schema membership and input layout. <Api item="struct.Database.html#method.prepare">Database::prepare</Api> can still fail if the live schema has changed.
 
 ## Read the result
 
-Open the read ticket with `tx.readback(tickets.reads.stock).await?`. Check the first value, then wait for `Ok(None)` to confirm the stream ended normally.
-Release the stream and return `Ok(tickets.writes.return_with_value(available))` from the callback to request a commit.
-After the transaction succeeds, read the quantity from `committed.value` and the inserted row count from `committed.outputs.into_named().insert`.
+Submit the insert and lookup together inside <Api item="struct.Database.html#method.transaction">Database::transaction</Api>. The read sees the preceding write. Use a fresh database or a previously unused SKU.
+
+```rust
+let committed = db.transaction(async |tx| {
+    let commands = commands! {
+        insert: write(add.bind(Stock { sku: 42, available: 3 })?),
+        stock: read(find.bind(())?),
+    };
+    let tickets = tx.submit(commands).await?;
+    let available = {
+        let mut rows = tx.readback(tickets.reads.stock).await?;
+        let value = rows.try_next().await?.expect("the inserted row");
+        assert_eq!(rows.try_next().await?, None);
+        value
+    };
+    Ok::<_, Box<dyn std::error::Error>>(tickets.writes.return_with_value(available))
+}).await?;
+assert_eq!(committed.outputs.into_named().insert, 1);
+assert_eq!(committed.value, 3);
+```
+
+Wait for `Ok(None)` to confirm the stream ended normally. Once the stream is dropped, return the write tickets with the value to request a commit. The committed output confirms that one row was inserted. The quantity read inside the transaction alone cannot confirm the commit.
 
 ## Find items to restock
 
@@ -56,7 +70,7 @@ For joins and groups, import `vitreon::table::TableOperations` and start with `q
 
 ## Read in batches
 
-The [backup example](./backup.mdx) reads three restored rows in two batches. To follow it in `src/bin/backup.rs`, start with <Api item="struct.Commands.html#method.read_batched">Commands::read_batched</Api>.
+For large results, use <Api item="struct.Commands.html#method.read_batched">Commands::read_batched</Api> to fetch bounded batches.
 
 1. Set `StreamOptions` to a maximum batch size and a work limit. Work counts examined rows, even those filtered out, and candidate pairs in joins. The limit measures work in rows and pairs rather than bytes.
 2. Pass the bound read and options to `Commands::read_batched`. Submit with `tx.submit` and open the read ticket with `tx.readback_batched`.

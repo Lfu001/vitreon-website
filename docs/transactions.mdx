@@ -6,20 +6,40 @@ import Api from '@site/src/components/Api';
 
 ## Reserve only available units
 
-Run the inventory program from the [examples folder](./examples.mdx).
-Each request asks for two units when only three exist.
+Start with SKU 42 and three units from [Query rows](./queries.mdx). Check availability and subtract the requested quantity in the same update. This prevents two requests from spending the same stock.
 
-```bash
-cargo run --locked --bin inventory
+```rust
+use vitreon::Commands;
+
+#[derive(Params)]
+struct Order {
+    sku: i64,
+    quantity: i64,
+}
+
+let order = Order::layout().slots();
+let reserve = db.prepare(&Pipeline::new(PipelineDescriptor {
+    operation: Stock::update()
+        .filter(Stock::sku.eq(order.sku).and(Stock::available.ge(order.quantity)))
+        .set(Stock::available, Stock::available - order.quantity),
+    params: Order::layout(),
+})).await?;
 ```
 
-```text
-Requested 2 units. Rows updated: 1.
-Requested 2 units. Rows updated: 0.
-SKU 42 remaining: 1
+Validate that each quantity is positive before binding it. Request two units twice and check the committed row count after each request.
+
+```rust
+for (quantity, expected) in [(2, 1), (2, 0)] {
+    let committed = db.transaction(async |tx| {
+        let item = reserve.bind(Order { sku: 42, quantity })?;
+        let tickets = tx.submit(Commands::write(item)).await?;
+        Ok::<_, Box<dyn std::error::Error>>(tickets.writes.finish())
+    }).await?;
+    assert_eq!(committed.outputs, expected);
+}
 ```
 
-In `src/bin/inventory.rs`, a conditional update checks the key and available quantity while subtracting the order amount. Validate that the amount is positive before binding it.
+The first request leaves one unit. The second request leaves it untouched.
 
 Both transactions commit. Zero rows means the condition failed. Here the item exists, so stock was insufficient. A missing SKU can also produce zero rows.
 

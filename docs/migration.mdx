@@ -6,22 +6,31 @@ import Api from '@site/src/components/Api';
 
 ## Rename a column on a closed database
 
-Use the [examples folder](./examples.mdx) with your temporary directory on supported [local storage](./targets.mdx). The program creates a disposable database and removes it on normal exit.
+Suppose `StockV1` stores a quantity in `available`. You want to rename it to `on_hand` without losing any quantities. [Back up the database](./backup.mdx) first.
 
-```bash
-cargo run --locked --bin migration
+Keep the original table, schema and `history_v1()` available. The original history starts with <Api item="struct.SchemaHistory.html#method.initial">SchemaHistory::initial</Api> and a stable lineage. Create `StockV2` with the renamed field and the same type. In `ShopV2`, keep the table field name and use `StockV2` as its type. Attach `#[vitreon(history = history_v2)]` to the new schema.
+
+```rust
+fn history_v2() -> &'static SchemaHistory {
+    static HISTORY: std::sync::OnceLock<SchemaHistory> = std::sync::OnceLock::new();
+    HISTORY.get_or_init(|| {
+        Migration::after(history_v1().clone(), 2)
+            .rename_column(StockV1::available, "on_hand")
+            .finish::<ShopV2>()
+            .expect("the rename matches ShopV2")
+    })
+}
 ```
 
-```text
-Migrated SKU 42. Units on hand: 3.
+Release all prepared operations and close the database. Pass its existing target to <Api item="struct.Database.html#method.migrate_from">Database::migrate_from</Api> with the exact predecessor.
+
+```rust
+let migrated = Database::<ShopV2>::migrate_from::<ShopV1>(&target).await?;
+drop(migrated);
+let db = Database::<ShopV2>::open_read_only(&target).await?;
 ```
 
-Follow `src/bin/migration.rs` to see why the quantity survives.
-
-1. Choose a stable, unique lineage in <Api item="struct.SchemaHistory.html#method.initial">SchemaHistory::initial</Api>. Keep published history intact. The example creates version one and inserts the stock row.
-2. Define `ShopV2` with `on_hand` in place of `available`. Append a direct successor using `Migration::after`, call `rename_column` and validate the entire resulting schema with `finish`.
-3. Release prepared operations and close the old database. Apply the step with <Api item="struct.Database.html#method.migrate_from">Database::migrate_from</Api> using `ShopV2` as the destination and `ShopV1` as the exact predecessor.
-4. Close the returned handle. Reopen read-only with version two and verify the quantity under its new name.
+Read a known SKU using `StockV2::on_hand`. Its value should match the quantity you recorded before the rename.
 
 Opening with a different struct cannot migrate data. If the migration outcome is unknown, use a typed open to check the committed version before another request. An unrelated open failure leaves the outcome unresolved.
 

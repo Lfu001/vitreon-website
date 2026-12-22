@@ -4,29 +4,33 @@ title: Back up and restore
 
 import Api from '@site/src/components/Api';
 
-Use the [examples folder](./examples.mdx) with your temporary directory on supported [local storage](./targets.mdx). The program makes a disposable database, an archive and a separate restored database. It removes them on normal exit.
-
-```bash
-cargo run --locked --bin backup
-```
-
-```text
-Verified the source commit and all 3 restored rows.
-```
+Start with an open persistent database `db` and an existing, trusted directory `root` on [supported storage](./targets.mdx). Use an absolute path without symlinks. Keep both destinations outside all databases. Use fresh names each time and protect the archive as carefully as the source.
 
 ## Create a consistent archive
 
-In `src/bin/backup.rs` the source contains three item IDs. For your own backup, identify known rows from the publication being saved.
+Call <Api item="struct.Database.html#method.backup">Database::backup</Api> while the database is open. A read-only handle works. The owner pins a consistent publication while transactions continue.
 
-1. Choose unused archive and restore paths outside all database directories. Use trusted existing parents and paths without symlinks. Protect the archive as carefully as the source.
-2. Keep the source open and call <Api item="struct.Database.html#method.backup">Database::backup</Api>. A read-only handle works. Save the returned `BackupInfo`. The owner pins a consistent publication while transactions continue.
-3. Size the `BackupOptions` byte limit for the archive. Allow separately for filesystem overhead. The example uses 1 MiB for this small fixture.
+```rust
+use vitreon::{Admin, BackupOptions};
+
+let archive = root.join("shop.backup");
+let saved = db.backup(&archive, BackupOptions::new(1024 * 1024)).await?;
+```
+
+This small database uses a 1 MiB archive limit. Choose a limit appropriate to your data and allow extra space for filesystem overhead. Save the returned metadata to check the restore.
 
 ## Verify the restored data
 
-1. Call <Api item="struct.Admin.html#method.restore">Admin::restore</Api> with the archive and a fresh persistent target. Set a separate limit for restored files, which can differ in size from the archive.
-2. Compare the returned metadata with the saved value. Open the restored database with the matching schema.
-3. Read all [batches](./queries.mdx#read-in-batches) through `Ok(None)`, check the IDs in order and confirm that the transaction commits.
+Pass the archive and a fresh persistent target to <Api item="struct.Admin.html#method.restore">Admin::restore</Api>. Set a separate limit for the restored files. Open the copy with the schema used for the backup.
+
+```rust
+let destination = Target::path(root.join("restored"));
+let restored = Admin::restore(&archive, &destination, BackupOptions::new(1024 * 1024)).await?;
+assert_eq!(restored, saved);
+let copy = Database::<Shop>::open_read_only(&destination).await?;
+```
+
+Compare known rows from the saved publication with the rows in `copy`. For a large result, read all [batches](./queries.mdx#read-in-batches) through `Ok(None)` and wait for the read transaction to commit.
 
 On <Api item="enum.BackupError.html#variant.PublicationUnknown">BackupError::PublicationUnknown</Api>, the destination may exist without confirmed durability. Inspect it before proceeding. Never overwrite an existing database to retry a restore.
 
