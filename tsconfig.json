@@ -7,5 +7,5 @@
     "types": ["node", "@docusaurus/theme-classic"],
     "baseUrl": "."
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "docusaurus.config.ts", "sidebars.ts"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "docusaurus.config.ts", "sidebars.ts", "scripts/*.mts"]
 }

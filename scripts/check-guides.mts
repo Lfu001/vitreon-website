@@ -4,7 +4,7 @@ import {resolve} from 'node:path';
 
 // Run the published snippets together, using a fresh store and a sibling of the
 // generated tutorial project so relative Cargo dependencies resolve identically.
-function snippets(page, count) {
+function snippets(page: string, count: number) {
   const body = readFileSync(`docs/${page}.mdx`, 'utf8');
   const blocks = [...body.matchAll(/^```rust[^\n]*\n([\s\S]*?)^```$/gm)].map(match => match[1]);
   if (blocks.length !== count) throw Error(`Review the Rust snippets in ${page}.`);
@@ -90,7 +90,7 @@ try {
     copyFileSync('.preview/shop/' + file, cwd + '/' + file);
   }
   mkdirSync(cwd + '/src');
-  const run = code => {
+  const run = (code: string) => {
     writeFileSync(cwd + '/src/main.rs', code);
     execFileSync('cargo', ['run', '--quiet', '--target-dir', resolve('.preview/guide-target')], {cwd, stdio: 'inherit'});
   };

@@ -1,13 +1,13 @@
 import {execFileSync} from 'node:child_process';
-import {cpSync, existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {cpSync, existsSync, mkdirSync, writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
+import release from '../release.json' with {type: 'json'};
 
-const {revision} = JSON.parse(readFileSync('release.json'));
-const [repo, sha = revision] = process.argv.slice(2);
+const [repo, sha = release.revision] = process.argv.slice(2);
 if (!repo || !/^[a-f0-9]{40}$/.test(sha)) {
   throw Error('Usage: npm run api -- /path/to/vitreon [full-commit-sha]');
 }
-const run = (command, args, cwd) => execFileSync(command, args, {cwd, stdio: 'inherit'});
+const run = (command: string, args: string[], cwd: string) => execFileSync(command, args, {cwd, stdio: 'inherit'});
 const source = resolve('.preview', sha);
 const shop = resolve('.preview/shop');
 mkdirSync(source, {recursive: true});
