@@ -3,7 +3,15 @@ import {join} from 'node:path';
 import {load} from 'cheerio';
 
 const origin = 'https://preview.invalid';
-const pages = ['index.html', ...readdirSync('build/docs').map(name => 'docs/' + name + '/index.html')];
+const pages = [];
+const locales = readdirSync('build').filter(dir => existsSync(join('build', dir, 'docs')));
+for (const prefix of ['', ...locales]) {
+  pages.push(join(prefix, 'index.html'));
+  const docs = join(prefix, 'docs');
+  for (const file of readdirSync(join('build', docs), {recursive: true})) {
+    if (file.endsWith('.html')) pages.push(join(docs, file));
+  }
+}
 const failures = new Set();
 const ids = new Map();
 let count = 0;

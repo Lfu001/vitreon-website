@@ -1,12 +1,17 @@
 {
   "name": "vitreon-website",
   "private": true,
-  "engines": {"node": ">=22"},
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "docusaurus start --no-open",
     "api": "node scripts/api.mjs",
     "build": "docusaurus build && node scripts/check.mjs",
-    "serve": "docusaurus serve --host localhost --port 3000 --no-open"
+    "serve": "docusaurus serve --host localhost --port 3000 --no-open",
+    "typecheck": "tsc --noEmit",
+    "i18n:extract": "docusaurus write-translations",
+    "check:guides": "node scripts/check-guides.mjs"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",
@@ -20,7 +25,26 @@
     "react-dom": "^19.2.0"
   },
   "browserslist": {
-    "production": [">0.5%", "not dead", "not op_mini all"],
-    "development": ["last 2 chrome versions", "last 2 firefox versions", "last 2 safari versions"]
+    "production": [
+      ">0.5%",
+      "not dead",
+      "not op_mini all"
+    ],
+    "development": [
+      "last 2 chrome versions",
+      "last 2 firefox versions",
+      "last 2 safari versions"
+    ]
+  },
+  "devDependencies": {
+    "@docusaurus/module-type-aliases": "^3.10.2",
+    "@docusaurus/tsconfig": "^3.10.2",
+    "@docusaurus/types": "^3.10.2",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3"
   }
 }

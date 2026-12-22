@@ -8,6 +8,7 @@ Use Node.js 24 and npm. From this checkout, run the following commands.
 
 ```sh
 npm ci
+npm run typecheck
 npm run build
 npm run serve
 ```
@@ -28,18 +29,31 @@ Use Git, tar, rustup and a local Vitreon repository containing the commit in `re
 
 ```sh
 npm run api -- "$VITREON"
+npm run check:guides
 npm run build
 npm run serve
 ```
 
 The script extracts the pinned library from Git, runs Cargo with the library lockfile and stages Rustdoc under `.preview/`. Visit [the API](http://localhost:3000/api/vitreon/) and follow the method links from the guides. To test another candidate, append its full commit SHA to the `npm run api` command and rebuild. Running the original command restores the pin.
 
-The script also sets up `.preview/shop` with the local dependency and toolchain. Open that directory for [Getting started](http://localhost:3000/docs/getting-started/). Replace `src/main.rs` with the tutorial, run `cargo run` and check for `Stock table ready.` Rebuilding the API preserves that file but refreshes the generated manifest and toolchain. Keep generated files and the combined preview private.
-
-Use the examples checkout at `9cddc58111eeb8a644f0eb958245841b9ffbe01b` for the command-line programs and the Iced task list. Follow its README to install dependencies and run the checks. The screenshot shows the software renderer in temporary mode.
+The guide checks use the generated manifest in `.preview/shop` to run Getting started and the linked Rust snippets in a separate directory. Expect the stock table confirmation and a message verifying insertion, reservations, restoration and migration. Keep the combined preview local because Rustdoc includes source files.
 
 ## Maintain the guides
 
-Edit `docs/` and register new pages in `sidebars.js`. Use Rust fences for code, Bash for commands and text for output. Use `Api` with the path relative to the Vitreon Rustdoc root for API links. Run `npm run build` with local Rustdoc to check item names and method anchors. Verify linked headings and try the examples on macOS or Linux.
+Edit `docs/` and register new pages in `sidebars.ts`. Use Rust fences for code, Bash for commands and text for output. Use `Api` with the path relative to the Vitreon Rustdoc root for API links. Build with local Rustdoc to check method anchors. Keep application instructions in the [examples repository](https://github.com/Lfu001/vitreon-examples).
 
-Leave `version` and `examplesUrl` in `release.json` unset until the crate, matching versioned docs.rs reference and examples repository are available. After verifying them, set the exact version and examples clone URL, set `SITE_URL` to the chosen origin and build from a clean checkout. Check the generated Cargo commands in an empty directory and verify external destinations separately. Local Rustdoc is excluded when a release version is configured.
+Leave `version` in `release.json` unset until the matching crate and docs.rs pages are available. Then set the exact version, rebuild from a clean checkout and check the installation commands in a new project.
+
+## Add a language
+
+English is the source language. Keep interface strings in `Translate` or `translate()` calls with stable IDs. Use Docusaurus links for internal pages. Keep code, identifiers and commands unchanged when translating.
+
+For Japanese, add `'ja'` to `locales` in `docusaurus.config.ts` on a working branch. The language selector appears automatically. For a new translation only, run
+
+```sh
+npm run i18n:extract -- --locale ja
+mkdir -p i18n/ja/docusaurus-plugin-content-docs/current
+cp -R docs/. i18n/ja/docusaurus-plugin-content-docs/current/
+```
+
+Translate messages in `i18n/ja/code.json`, navigation and sidebar labels in the generated JSON files, and pages in `current/`. Run `npm run build` and `npm run serve`. Verify that the translated home page at `/ja/` opens `/ja/docs/getting-started/` and language switching keeps the current page. Enable a new locale in production only once its translations are ready.
