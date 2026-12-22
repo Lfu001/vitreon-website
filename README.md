@@ -58,6 +58,12 @@ cp -R docs/. i18n/ja/docusaurus-plugin-content-docs/current/
 
 Translate messages in `i18n/ja/code.json`, navigation and sidebar labels in the generated JSON files, and pages in `current/`. Run `npm run build` and `npm run serve`. Verify that the translated home page at `/ja/` opens `/ja/docs/getting-started/` and language switching keeps the current page. Enable a new locale in production only once its translations are ready.
 
+## Feedback
+
+Use [GitHub Issues](https://github.com/Lfu001/vitreon-website/issues) for bug reports and suggestions. Include the page URL and the text or behavior you expected. We currently accept feedback through issues only and do not accept external pull requests.
+
+For suspected vulnerabilities, follow the [private reporting instructions](SECURITY.md).
+
 ## License
 
 Choose either the [MIT License](LICENSE-MIT) or the [Apache License, Version 2.0](LICENSE-APACHE).
