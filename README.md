@@ -42,7 +42,7 @@ The guide checks use the generated manifest in `.preview/shop` to run Getting st
 
 Edit `docs/` and register new pages in `sidebars.ts`. Use Rust fences for code, Bash for commands and text for output. Use `Api` with the path relative to the Vitreon Rustdoc root for API links. Build with local Rustdoc to check method anchors. Keep application instructions in the [examples repository](https://github.com/Lfu001/vitreon-examples).
 
-Leave `version` in `release.json` unset until the matching crate and docs.rs pages are available. Then set the exact version, rebuild from a clean checkout and check the installation commands in a new project.
+Keep `version` in `release.json` set to `null` until the matching crate and docs.rs pages are available. Then set the exact version including any prerelease suffix, rebuild from a clean checkout and check the installation commands in a new project.
 
 ## Add a language
 
