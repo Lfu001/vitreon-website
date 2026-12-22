@@ -57,3 +57,7 @@ cp -R docs/. i18n/ja/docusaurus-plugin-content-docs/current/
 ```
 
 Translate messages in `i18n/ja/code.json`, navigation and sidebar labels in the generated JSON files, and pages in `current/`. Run `npm run build` and `npm run serve`. Verify that the translated home page at `/ja/` opens `/ja/docs/getting-started/` and language switching keeps the current page. Enable a new locale in production only once its translations are ready.
+
+## License
+
+Choose either the [MIT License](LICENSE-MIT) or the [Apache License, Version 2.0](LICENSE-APACHE).
