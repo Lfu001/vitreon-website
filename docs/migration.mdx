@@ -1,0 +1,45 @@
+---
+title: Migrate a schema
+---
+
+import Api from '@site/src/components/Api';
+
+## Rename a column on a closed database
+
+Suppose `StockV1` stores a quantity in `available`. You want to rename it to `on_hand` without losing any quantities. [Back up the database](./backup.mdx) first.
+
+Keep the original table, schema and `history_v1()` available. The original history starts with <Api item="struct.SchemaHistory.html#method.initial">SchemaHistory::initial</Api> and a stable lineage. Create `StockV2` with the renamed field and the same type. In `ShopV2`, keep the table field name and use `StockV2` as its type. Attach `#[vitreon(history = history_v2)]` to the new schema.
+
+```rust
+fn history_v2() -> &'static SchemaHistory {
+    static HISTORY: std::sync::OnceLock<SchemaHistory> = std::sync::OnceLock::new();
+    HISTORY.get_or_init(|| {
+        Migration::after(history_v1().clone(), 2)
+            .rename_column(StockV1::available, "on_hand")
+            .finish::<ShopV2>()
+            .expect("the rename matches ShopV2")
+    })
+}
+```
+
+Release all prepared operations and close the database. Pass its existing target to <Api item="struct.Database.html#method.migrate_from">Database::migrate_from</Api> with the exact predecessor.
+
+```rust
+let migrated = Database::<ShopV2>::migrate_from::<ShopV1>(&target).await?;
+drop(migrated);
+let db = Database::<ShopV2>::open_read_only(&target).await?;
+```
+
+Read a known SKU using `StockV2::on_hand`. Its value should match the quantity you recorded before the rename.
+
+Opening with a different struct cannot migrate data. If the migration outcome is unknown, use a typed open to check the committed version before another request. An unrelated open failure leaves the outcome unresolved.
+
+## Migrate an open database
+
+When a writable handle already owns the database, use its administrative interface.
+
+1. Build a `MigrationPlan` from the current history. Append each direct successor with `then` or use `then_with` for registered transforms.
+2. Call `db.admin()` and durably save the token from `admin.request` before passing it and the plan to <Api item="struct.Admin.html#method.migrate">Admin::migrate</Api>.
+3. If the response is lost, check `admin.status` with the same token. After a storage stop, release the owner and use `Admin::open` first.
+4. Retry the original plan and token only for `NotApplied`. For `Pending`, wait and check again. For `Mismatch`, check the database identity and history interval.
+5. `Reached` means the destination or a successor is current. Check `recorded` for evidence that this request completed. Use `Admin::typed` for the current schema and prepare new pipelines. Older handles can fail to start a transaction or prepare a query after a schema change.

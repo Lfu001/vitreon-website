@@ -1,0 +1,68 @@
+---
+title: Writes and conflicts
+---
+
+import Api from '@site/src/components/Api';
+
+## Reserve only available units
+
+Start with SKU 42 and three units from [Query rows](./queries.mdx). Check availability and subtract the requested quantity in the same update. This prevents two requests from spending the same stock.
+
+```rust
+use vitreon::Commands;
+
+#[derive(Params)]
+struct Order {
+    sku: i64,
+    quantity: i64,
+}
+
+let order = Order::layout().slots();
+let reserve = db.prepare(&Pipeline::new(PipelineDescriptor {
+    operation: Stock::update()
+        .filter(Stock::sku.eq(order.sku).and(Stock::available.ge(order.quantity)))
+        .set(Stock::available, Stock::available - order.quantity),
+    params: Order::layout(),
+})).await?;
+```
+
+Validate that each quantity is positive before binding it. Request two units twice and check the committed row count after each request.
+
+```rust
+for (quantity, expected) in [(2, 1), (2, 0)] {
+    let committed = db.transaction(async |tx| {
+        let item = reserve.bind(Order { sku: 42, quantity })?;
+        let tickets = tx.submit(Commands::write(item)).await?;
+        Ok::<_, Box<dyn std::error::Error>>(tickets.writes.finish())
+    }).await?;
+    assert_eq!(committed.outputs, expected);
+}
+```
+
+The first request leaves one unit. The second request leaves it untouched.
+
+Both transactions commit. Zero rows means the condition failed. Here the item exists, so stock was insufficient. A missing SKU can also produce zero rows.
+
+Use `Commands::write_if` to condition a write on a typed query within one attempt.
+A failed expression or constraint aborts the transaction, including earlier submitted writes. Declare each constraint on the table it belongs to. The compiler checks the declaration. Vitreon checks affected rows when executing the write.
+
+## Decide when to retry
+
+The example runs sequentially. With concurrent writers, Vitreon checks dependencies at table granularity. A change elsewhere in a table you read can invalidate the attempt, even for an empty or indexed lookup. Foreign keys involve both tables. A serializable result must be consistent with some serial order.
+
+- **Before successful readback**, Vitreon can replay recorded commands on a fresh snapshot after a serialization conflict. The default <Api item="struct.RetryPolicy.html">RetryPolicy</Api> allows three retries after the initial attempt. If exhausted, decide whether to begin again within your own budget.
+- **After successful readback**, opening either kind of stream disables replay, even before the first row. On `AbortCause::Conflict`, start a fresh transaction, repeat the reads and recompute the decision. Delay external effects until <Api item="struct.Database.html#method.transaction">Database::transaction</Api> succeeds.
+
+Use `Select::for_update` for row locks when coordinating competing updates. Generated identities are reserved once per executed command and reused across attempts. Aborts can leave gaps.
+
+## Resolve a lost commit response
+
+For a persistent write, save `tx.request_id()` and the logical inputs durably inside the callback before returning success. If `TransactionError::Commit` reports `CommitError::OutcomeUnknown`, repeating the write could subtract stock twice.
+
+Release the stopped database’s transactions and handles. Reopen the original database read-write if recovery is needed, then call <Api item="struct.Database.html#method.request_status">Database::request_status</Api> with the saved ID.
+
+- `Committed` means the write took effect. Query the data for results.
+- `Pending` means another transaction still holds the request. Wait and check again.
+- `NotCommitted` permits retrying the same request and inputs with <Api item="struct.Database.html#method.transaction_with_request">transaction_with_request</Api>. If another caller already acquired or committed it, check again.
+
+A failed status check leaves the outcome unresolved. A read-only open can report that write recovery is necessary. If a read detects corruption, the store stops. Preserve the files for diagnosis. Vitreon does not silently revert to an earlier snapshot.

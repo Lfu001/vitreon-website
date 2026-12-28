@@ -1,0 +1,37 @@
+---
+title: Back up and restore
+---
+
+import Api from '@site/src/components/Api';
+
+Start with an open persistent database `db` and an existing, trusted directory `root` on [supported storage](./targets.mdx). Use an absolute path without symlinks. Keep both destinations outside all databases. Use fresh names each time and protect the archive as carefully as the source.
+
+## Create a consistent archive
+
+Call <Api item="struct.Database.html#method.backup">Database::backup</Api> while the database is open. A read-only handle works. The owner pins a consistent publication while transactions continue.
+
+```rust
+use vitreon::{Admin, BackupOptions};
+
+let archive = root.join("shop.backup");
+let saved = db.backup(&archive, BackupOptions::new(1024 * 1024)).await?;
+```
+
+This small database uses a 1 MiB archive limit. Choose a limit appropriate to your data and allow extra space for filesystem overhead. Save the returned metadata to check the restore.
+
+## Verify the restored data
+
+Pass the archive and a fresh persistent target to <Api item="struct.Admin.html#method.restore">Admin::restore</Api>. Set a separate limit for the restored files. Open the copy with the schema used for the backup.
+
+```rust
+let destination = Target::path(root.join("restored"));
+let restored = Admin::restore(&archive, &destination, BackupOptions::new(1024 * 1024)).await?;
+assert_eq!(restored, saved);
+let copy = Database::<Shop>::open_read_only(&destination).await?;
+```
+
+Compare known rows from the saved publication with the rows in `copy`. For a large result, read all [batches](./queries.mdx#read-in-batches) through `Ok(None)` and wait for the read transaction to commit.
+
+On <Api item="enum.BackupError.html#variant.PublicationUnknown">BackupError::PublicationUnknown</Api>, the destination may exist without confirmed durability. Inspect it before proceeding. Never overwrite an existing database to retry a restore.
+
+Restoration preserves the original format and schema but assigns a new database identity. Resolve [uncertain writes](./transactions.mdx#resolve-a-lost-commit-response) on the original database. Schedule any schema migration or storage format upgrade separately.

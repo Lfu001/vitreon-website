@@ -1,0 +1,68 @@
+---
+title: Database targets
+---
+
+import Api from '@site/src/components/Api';
+
+A target tells Vitreon where to find a database. The schema and queries can stay the same when you change the target. Switching targets selects another database. It does not move existing rows.
+
+## In memory
+
+Use <Api item="struct.Target.html#method.temporary">Target::temporary</Api> for tests and scratch work.
+Calling it twice gives you two independent targets. Clones of a single target share a database while the target or a handle keeps it alive.
+
+```rust
+let target = Target::temporary();
+```
+
+## One database per checkout
+
+Use <Api item="struct.Target.html#method.project">Target::project</Api> to give each checkout its own storage. Commit a `vitreon.toml` in the project root.
+
+```toml title="vitreon.toml"
+project_id = "shop"
+```
+
+Run the application inside that directory or a subdirectory. Vitreon finds the nearest project file and records a local checkout identifier when it creates a database.
+Add `.vitreon/` to `.gitignore`. Share the project ID, keep the checkout ID local.
+
+```rust
+let target = Target::project("development")?;
+```
+
+A copied checkout gets a separate identity. After moving between filesystems, use <Api item="struct.Target.html#method.discover_project">Target::discover_project</Api> with the project ID to locate existing data and explicitly reopen the intended database.
+
+## One database per user
+
+Use <Api item="struct.Target.html#method.global">Target::global</Api> to share application data between runs.
+The current OS user can access the same named database across projects.
+
+```rust
+let target = Target::global("shop")?;
+```
+
+On Linux, managed storage lives under `$XDG_DATA_HOME/vitreon`, defaulting to `~/.local/share/vitreon`.
+On macOS it lives under `~/Library/Application Support/vitreon`.
+For managed names and project IDs, use 1 to 64 lowercase ASCII letters, digits, hyphens or underscores, starting with a letter or digit.
+
+## An explicit directory
+
+Select <Api item="struct.Target.html#method.path">Target::path</Api> when your application controls placement.
+Choose an unused path under an existing, trusted, durable directory without symlinks or `..` components. Here `data_dir` is that parent directory.
+
+```rust
+let target = Target::path(data_dir.join("shop"));
+```
+
+## Create once and reopen
+
+Substitute your target in the [starter](./getting-started.mdx). On the first run, `create` requires an unused destination. On later runs, replace the creation line with the following call.
+
+```rust
+let _db = block_on(Database::<Shop>::open(&target))?;
+```
+
+A typed open checks the stored schema. If it differs, inspect the [migration history](./migration.mdx) before changing anything.
+Release existing handles and let background work finish before reopening.
+
+Persistent storage on macOS and Linux requires a local filesystem with atomic replacement, effective persistence barriers and a device that honors cache flushes. Opening a database cannot establish these guarantees. Keep directories and files private to the owner. Each write commit publishes a full database image, so memory use and write volume grow with database size.
