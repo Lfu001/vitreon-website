@@ -1,4 +1,4 @@
-import {existsSync, readFileSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import type {Config, Plugin} from '@docusaurus/types';
 import type {Options, ThemeConfig} from '@docusaurus/preset-classic';
 import tailwind from '@tailwindcss/postcss';
@@ -20,11 +20,11 @@ function tailwindPlugin(): Plugin {
 if (process.env.VERCEL_ENV === 'production' && process.env.VERCEL_GIT_COMMIT_REF !== 'main') {
   throw new Error('Vercel production builds require the main branch.');
 }
-const local = !process.env.VERCEL && existsSync('.preview/revision') && !version
+if (!version) throw new Error('Set the Vitreon version in release.json.');
+const local = !process.env.VERCEL && process.env.VITREON_LOCAL_API === '1'
   ? '.preview/' + readFileSync('.preview/revision', 'utf8').trim() + '/static'
   : null;
-const api = version ? `https://docs.rs/vitreon/${version}/vitreon/`
-  : local ? '/api/vitreon/' : null;
+const api = local ? '/api/vitreon/' : `https://docs.rs/vitreon/${version}/vitreon/`;
 
 const deploymentHost = process.env.VERCEL_ENV === 'production'
   ? process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL
@@ -62,7 +62,7 @@ export default {
           type: 'html',
           position: 'right' as const,
           value: '<a class="navbar__link" href="/api/vitreon/">API reference</a>',
-        }] : api ? [{label: 'API reference', href: api, position: 'right' as const}] : []),
+        }] : [{label: 'API reference', href: api, position: 'right' as const}]),
         ...(locales.length > 1 ? [{type: 'localeDropdown', position: 'right' as const}] : []),
       ],
     },
